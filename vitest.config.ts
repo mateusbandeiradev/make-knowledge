@@ -25,6 +25,14 @@ export default defineConfig({
       },
       {
         test: {
+          // Reads source files only; no database.
+          name: 'arch',
+          root: '.',
+          include: ['tests/arch/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
           ...databaseProject,
           name: 'api',
           root: './apps/api',
