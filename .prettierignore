@@ -1,0 +1,13 @@
+# Local development flow, outside git.
+.claude/
+project/
+graphify-out/
+.remember/
+.devcontainer/
+
+# Generated files.
+pnpm-lock.yaml
+packages/core/drizzle/
+
+# Markdown keeps its compact, hand-written tables.
+*.md

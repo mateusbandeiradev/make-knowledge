@@ -80,4 +80,3 @@ jobs:
 
       - name: Types, lint, formatting and tests
         run: pnpm ci:check
-
