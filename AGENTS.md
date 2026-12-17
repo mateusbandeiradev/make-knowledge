@@ -6,9 +6,9 @@ and queried through **hybrid search** (vector + full-text, with reranking). Agen
 **one MCP server per codebase**, authenticated by a Bearer token that resolves the codebase. The web
 panel is used to register codebases, read the indexed documents and manage access.
 
-The project has no code yet: this file records what has already been decided, and the first SPEC
-updates it with whatever it settles. The product does not call a language model at runtime: only
-embeddings and reranking.
+This file records what has already been decided and the structure the code follows. The product does
+not call a language model at runtime: only embeddings and reranking. First steps for whoever installs
+it are in `docs/getting-started.md`.
 
 ## Decided scope
 
@@ -50,7 +50,20 @@ embeddings and reranking.
 | `tests/arch` | Architecture tests (boundaries between packages) |
 | `docs/` | Product documentation |
 
-The internal structure of each package is defined by the first SPEC.
+### Internal structure of each package
+
+| Package | Structure |
+|---|---|
+| `packages/core` | `src/config/` (`loadConfig`, `AppConfig`: the only place that reads the environment); `src/db/` (`client.ts` with `createDb` and the pool timeouts, `migrate.ts`, `run-migrations.ts`, `schema/{auth,columns,index}.ts`); `src/schemas/` (Zod schemas and `api-error.ts`; they import only `zod` and other schemas, so the panel can import them); `src/services/<area>/` (domain services, e.g. `auth`, `health`); `src/ports/` (`logger.ts`, `password-hasher.ts`; `totp.ts` and `clock.ts` arrive with two-factor sign-in); `src/adapters/<port>/` (`logger/json-logger.ts`, `password/node-argon2id.ts`); `src/result.ts`; `src/testing/` (test database, factories, capture logger; test code only); `drizzle/` (generated migrations, versioned). Entry points in `exports`: `.` (server), `./schemas` (browser-safe), `./testing` (tests only) |
+| `apps/api` | `src/index.ts` (start-up and graceful shutdown), `src/app.ts` (`createApp`, `AppType`), `src/factory.ts` (`AppEnv`), `src/deps.ts` (`AppDeps`, `buildDeps`), `src/routes/<area>.ts` (one sub-app per area, thin), `src/middleware/`, `src/http/errors.ts` (`apiError`, `validationHook`), `src/cli/` (server commands such as `create-admin.ts`); `tests/` mirrors `src/` |
+| `apps/web` | Created with the panel: `src/{main.tsx,router.tsx,index.css}`, `src/routes/`, `src/components/`, `src/queries/`, `src/i18n/`, `src/lib/`; `tests/` (Vitest) and `e2e/` (Playwright) |
+| `tests/arch` | `boundaries.test.ts` (import and usage rules, each with a positive control) and `support/imports.ts` (reads imports through the TypeScript AST) |
+
+- TypeScript runs directly on Node 24 (type stripping): relative imports carry the `.ts` extension, only
+  erasable syntax is allowed (no `enum`, no parameter properties) and `pnpm types:check` is the only type check.
+- Routes, commands and (later) jobs and MCP tools are thin: they call the services of `packages/core`.
+- Every API error has the single shape `{ error: { code, message, params?, issues? } }` (`apiErrorSchema`);
+  `code` is stable and translated by the panel, `message` is English for debugging and is never shown.
 
 **Security invariant:** in MCP tools, the codebase **always comes from the token**, never from the input.
 
@@ -139,15 +152,21 @@ bash .devcontainer/post-create.sh                               # provisions eve
 graphify update .                                               # refreshes the codebase graph
 ```
 
-Root commands, created by the first SPEC (they are the contract the agents rely on):
+Root commands (they are the contract the agents and the CI rely on):
 
 ```bash
-pnpm ci:check                  # full gate: types + lint + formatting + tests
-pnpm test                      # Vitest (backend and frontend), make_knowledge_test database
-pnpm e2e                       # Playwright, make_knowledge_e2e database
-pnpm types:check               # tsc
-pnpm lint && pnpm format:check
-pnpm db:generate               # drizzle-kit: generates the migration from the schema
-pnpm db:migrate                # applies the migrations
-pnpm --filter @make-knowledge/<app> <script>
+pnpm dev                       # starts the API on port 3000 with .env (node --watch)
+pnpm ci:check                  # full gate: types:check, lint, format:check and test, stopping at the first failure
+pnpm test                      # Vitest projects core, api and arch; vitest.config.ts loads .env.testing
+pnpm vitest run <files>        # same environment, only the given files
+pnpm types:check               # tsc --noEmit in each package and at the root
+pnpm lint && pnpm format:check # ESLint (typescript-eslint, type-aware) and Prettier
+pnpm db:generate --name=<x>    # drizzle-kit generate in packages/core; refuses to run without --name
+pnpm db:migrate                # applies the migrations to the database of .env with migrate()
+pnpm --filter @make-knowledge/api admin:create --email <e-mail>  # creates the first administrator
+pnpm --filter @make-knowledge/<package> <script>
 ```
+
+`admin:create` prints the temporary password once on stdout and exits with 0 (created), 1 (invalid input
+or environment) or 2 (refused: an administrator or the e-mail already exists). The browser suite
+(`pnpm e2e`, Playwright on `make_knowledge_e2e`) arrives with the panel.
