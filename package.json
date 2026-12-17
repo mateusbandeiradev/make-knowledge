@@ -7,6 +7,7 @@
     "node": ">=24.12"
   },
   "scripts": {
+    "dev": "pnpm --filter @make-knowledge/api dev",
     "test": "vitest run",
     "types:check": "pnpm -r types:check && tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",

@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "admin:create": "node --env-file=../../.env src/cli/create-admin.ts",
+    "dev": "node --env-file=../../.env --watch src/index.ts",
+    "start": "node --env-file=../../.env src/index.ts",
     "types:check": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@hono/node-server": "2.1.13",
     "@hono/zod-validator": "0.9.1",
     "@make-knowledge/core": "workspace:*",
     "hono": "4.13.27",
