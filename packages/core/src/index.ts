@@ -5,3 +5,6 @@ export {
   type AppConfig,
   type ConfigIssue,
 } from './config/load-config.ts'
+export { createDb, type Database } from './db/client.ts'
+export { migrate } from './db/migrate.ts'
+export { userPasswords, userRole, users, type NewUser, type User } from './db/schema/index.ts'

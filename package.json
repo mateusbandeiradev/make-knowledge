@@ -11,7 +11,9 @@
     "types:check": "pnpm -r types:check && tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "format:check": "prettier --check .",
-    "ci:check": "pnpm types:check && pnpm lint && pnpm format:check && pnpm test"
+    "ci:check": "pnpm types:check && pnpm lint && pnpm format:check && pnpm test",
+    "db:generate": "pnpm --filter @make-knowledge/core db:generate",
+    "db:migrate": "node --env-file=.env packages/core/src/db/run-migrations.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
