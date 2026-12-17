@@ -84,6 +84,8 @@ local setup.
   rerank. Tests log in with seeded users and generate the second-factor code from the seeded secret.
 - **Browser tests** (Playwright) use the `make_knowledge_e2e` database and `.env.e2e`, separate from
   the Vitest suite.
+- **CI** (`.github/workflows/ci.yml`) runs `pnpm ci:check` on every pull request and on pushes to `main`.
+  Browser tests (`pnpm e2e`) are **not** part of CI: they run only locally, in the dev container.
 - **`tests/arch`** holds the architecture rules and runs in full on every slice.
 - Every feature or bugfix follows TDD: **failing test (RED) → minimal implementation (GREEN) → refactor**.
 
