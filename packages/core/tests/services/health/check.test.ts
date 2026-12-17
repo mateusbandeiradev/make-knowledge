@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { createDb } from '../../../src/db/client.ts'
 import { health } from '../../../src/services/health/index.ts'
+import { createCaptureLogger } from '../../../src/testing/capture-logger.ts'
 import { createTestDb } from '../../../src/testing/db.ts'
 
 const db = createTestDb()
@@ -17,9 +18,10 @@ describe('health.check', () => {
   it('reports unavailable within 2 seconds when the database is unreachable', async () => {
     // A non-routable address never answers, so only the 2 second cap can end the check
     // before the 5 second connection timeout.
-    const unreachable = createDb({
-      databaseUrl: 'postgres://user:pass@10.255.255.1:5432/unreachable_test',
-    })
+    const unreachable = createDb(
+      { databaseUrl: 'postgres://user:pass@10.255.255.1:5432/unreachable_test' },
+      createCaptureLogger().logger,
+    )
     const started = performance.now()
 
     const result = await health.check({ db: unreachable })

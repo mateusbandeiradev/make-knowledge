@@ -19,5 +19,8 @@ export function createTestApp(options: { db?: Database } = {}) {
 
 /** A database client that never connects: the address is not routable. */
 export function createUnreachableDb(): Database {
-  return createDb({ databaseUrl: 'postgres://user:pass@10.255.255.1:5432/unreachable_test' })
+  return createDb(
+    { databaseUrl: 'postgres://user:pass@10.255.255.1:5432/unreachable_test' },
+    createCaptureLogger().logger,
+  )
 }

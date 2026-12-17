@@ -2,7 +2,8 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { request } from 'node:http'
 import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createCaptureLogger, createTestDb } from '@make-knowledge/core/testing'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const entryPoint = fileURLToPath(new URL('../src/index.ts', import.meta.url))
 const children: ChildProcess[] = []
@@ -83,6 +84,36 @@ describe('API entry point', () => {
 
     expect(res.status).toBe(200)
     expect(JSON.parse(res.body)).toEqual({ status: 'ok' })
+  }, 20_000)
+
+  it('stays up when the database terminates its idle connection, logs the code and reconnects', async () => {
+    const admin = createTestDb(undefined, createCaptureLogger().logger)
+    const backends = async () => {
+      const result = await admin.$client.query<{ pid: number }>(
+        'SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()',
+      )
+      return result.rows.map((row) => row.pid)
+    }
+    try {
+      const before = new Set(await backends())
+      const { child, port, events } = await startApi()
+      expect((await get(port, '/api/health')).status).toBe(200)
+
+      // Database test files run one at a time, so the new backends belong to the API.
+      const apiBackends = (await backends()).filter((pid) => !before.has(pid))
+      expect(apiBackends.length).toBeGreaterThan(0)
+      await admin.$client.query('SELECT pg_terminate_backend(pid) FROM unnest($1::int[]) AS pid', [
+        apiBackends,
+      ])
+
+      await vi.waitFor(() => expect(events).toContain('db_idle_client_error'))
+      expect(child.exitCode).toBeNull()
+      const res = await get(port, '/api/health')
+      expect(res.status).toBe(200)
+      expect(JSON.parse(res.body)).toEqual({ status: 'ok' })
+    } finally {
+      await admin.$client.end()
+    }
   }, 20_000)
 
   it('stops accepting connections, finishes in-flight requests, closes the pool and exits within 10 seconds on SIGTERM', async () => {

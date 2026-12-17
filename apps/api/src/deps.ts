@@ -17,10 +17,11 @@ export type AppDeps = {
 
 /** Composes the process dependencies once, at start-up. */
 export function buildDeps(config: AppConfig): AppDeps {
+  const logger = createJsonLogger()
   return {
     config,
-    db: createDb(config),
+    db: createDb(config, logger),
     hasher: createNodeArgon2idHasher(config.passwordHash),
-    logger: createJsonLogger(),
+    logger,
   }
 }

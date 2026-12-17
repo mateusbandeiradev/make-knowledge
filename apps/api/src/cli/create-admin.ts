@@ -56,7 +56,7 @@ export async function runCreateAdmin(io: CreateAdminIo): Promise<0 | 1 | 2> {
   }
 
   const logger = io.logger ?? createJsonLogger((line) => io.stderr(line.trimEnd()))
-  const db = createDb(config)
+  const db = createDb(config, logger)
   try {
     const hasher = createNodeArgon2idHasher(config.passwordHash)
     const result = await createFirstAdmin({ db, hasher, logger }, { email: email.data })
