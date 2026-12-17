@@ -1,0 +1,19 @@
+{
+  "name": "@make-knowledge/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "admin:create": "node --env-file=../../.env src/cli/create-admin.ts",
+    "types:check": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@make-knowledge/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "drizzle-orm": "0.45.4",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
