@@ -14,3 +14,4 @@ export type { PasswordHasher, PasswordVerification } from './ports/password-hash
 export { createNodeArgon2idHasher } from './adapters/password/node-argon2id.ts'
 export type { Result } from './result.ts'
 export { createFirstAdmin, type CreateFirstAdminDeps } from './services/auth/index.ts'
+export { health } from './services/health/index.ts'
