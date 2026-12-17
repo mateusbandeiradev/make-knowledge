@@ -8,3 +8,5 @@ export {
 export { createDb, type Database } from './db/client.ts'
 export { migrate } from './db/migrate.ts'
 export { userPasswords, userRole, users, type NewUser, type User } from './db/schema/index.ts'
+export type { LogFields, Logger } from './ports/logger.ts'
+export { createJsonLogger } from './adapters/logger/json-logger.ts'
